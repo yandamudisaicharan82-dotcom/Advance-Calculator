@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Scientific Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@11.6.0/lib/browser/math.js"></script>
+  <style>
+    :root {
+      --primary-bg: #1e1e1e;
+      --secondary-bg: #2a2a2a;
+      --accent: #00bcd4;
+      --accent-dark: #008fa1;
+      --text-primary: #ffffff;
+      --text-secondary: #a6a6a6;
+      --button-bg: #333;
+      --button-hover: #444;
+      --button-active: #555;
+      --display-bg: #111;
+      --glass-blur: blur(10px);
+      --error-color: #ff4444;
+      --border-radius: 0.75rem;
+      --transition: all 0.3s ease;
+    }
+
+    body.light {
+      --primary-bg: #f4f4f9;
+      --secondary-bg: #ffffffcc;
+      --text-primary: #000000;
+      --text-secondary: #555555;
+      --button-bg: #e0e0e0;
+      --button-hover: #d0d0d0;
+      --button-active: #c0c0c0;
+      --display-bg: #f1f1f1;
+      --error-color: #cc0000;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: var(--primary-bg);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 1rem;
+      transition: var(--transition);
+    }
+
+    .calculator {
+      background: var(--secondary-bg);
+      padding: 2rem;
+      border-radius: var(--border-radius);
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+      backdrop-filter: var(--glass-blur);
+      transition: var(--transition);
+    }
+
+    .display {
+      background: var(--display-bg);
+      color: var(--text-primary);
+      border-radius: var(--border-radius);
+      padding: 1rem;
+      font-size: 2rem;
+      text-align: right;
+      margin-bottom: 1.5rem;
+      min-height: 3rem;
+      word-wrap: break-word;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+      transition: var(--transition);
+    }
+
+    .display.error {
+      color: var(--error-color);
+      animation: shake 0.5s;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+    }
+
+    button {
+      padding: 1rem;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 0.6rem;
+      background: var(--button-bg);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    button:hover {
+      background: var(--button-hover);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      background: var(--button-active);
+      transform: scale(0.95);
+    }
+
+    .operator {
+      background: var(--accent);
+      color: #000;
+      font-weight: bold;
+    }
+
+    .operator:hover {
+      background: var(--accent-dark);
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .history-container {
+      width: 100%;
+      max-width: 420px;
+      margin-top: 1.5rem;
+      background: var(--secondary-bg);
+      border-radius: var(--border-radius);
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      background: rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+    }
+
+    .history {
+      padding: 1rem;
+      font-size: 0.9rem;
+      max-height: 150px;
+      overflow-y: auto;
+      transition: max-height 0.3s ease;
+    }
+
+    .history.collapsed {
+      max-height: 0;
+      padding: 0 1rem;
+      overflow: hidden;
+    }
+
+    .history p {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+    }
+
+    .history p:hover {
+      color: var(--accent);
+    }
+
+    .mode-buttons {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 420px;
+      margin-top: 1rem;
+    }
+
+    .toggle-mode, .toggle-angle, .clear-history {
+      cursor: pointer;
+      background: var(--accent);
+      border: none;
+      color: #000;
+      padding: 0.6rem 1.2rem;
+      border-radius: 0.5rem;
+      font-weight: bold;
+      transition: var(--transition);
+      box-shadow: 0 4px 10px rgba(0, 188, 212, 0.4);
+    }
+
+    .toggle-mode:hover, .toggle-angle:hover, .clear-history:hover {
+      background: var(--accent-dark);
+    }
+
+    .memory-buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .memory {
+      background: rgba(0, 188, 212, 0.2);
+    }
+
+    @media (max-width: 500px) {
+      .calculator {
+        padding: 1rem;
+      }
+      .display {
+        font-size: 1.5rem;
+        padding: 0.75rem;
+      }
+      button {
+        padding: 0.8rem;
+        font-size: 1rem;
+      }
+      .mode-buttons {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+    
+    <div class="memory-buttons">
+      <button class="memory" onclick="memoryRecall()">MR</button>
+      <button class="memory" onclick="memoryClear()">MC</button>
+      <button class="memory" onclick="memoryAdd()">M+</button>
+      <button class="memory" onclick="memorySubtract()">M-</button>
+      <button class="memory" onclick="memoryStore()">MS</button>
+    </div>
+    
+    <div class="buttons">
+      <button onclick="clearDisplay()">AC</button>
+      <button onclick="deleteLast()">←</button>
+      <button onclick="appendToDisplay('(')">(</button>
+      <button onclick="appendToDisplay(')')">)</button>
+      <button class="operator" onclick="appendToDisplay('/')">÷</button>
+
+      <button onclick="appendToDisplay('7')">7</button>
+      <button onclick="appendToDisplay('8')">8</button>
+      <button onclick="appendToDisplay('9')">9</button>
+      <button class="operator" onclick="appendToDisplay('*')">×</button>
+      <button class="operator" onclick="appendToDisplay('^')">^</button>
+
+      <button onclick="appendToDisplay('4')">4</button>
+      <button onclick="appendToDisplay('5')">5</button>
+      <button onclick="appendToDisplay('6')">6</button>
+      <button class="operator" onclick="appendToDisplay('-')">−</button>
+      <button onclick="appendFunction('sqrt(')">√</button>
+
+      <button onclick="appendToDisplay('1')">1</button>
+      <button onclick="appendToDisplay('2')">2</button>
+      <button onclick="appendToDisplay('3')">3</button>
+      <button class="operator" onclick="appendToDisplay('+')">+</button>
+      <button onclick="appendFunction('log(')">log</button>
+
+      <button onclick="appendToDisplay('0')">0</button>
+      <button onclick="appendToDisplay('.')">.</button>
+      <button onclick="appendConstant('pi')">π</button>
+      <button onclick="appendConstant('e')">e</button>
+      <button class="operator" onclick="calculate()">=</button>
+
+      <button onclick="appendFunction('sin(')">sin</button>
+      <button onclick="appendFunction('cos(')">cos</button>
+      <button onclick="appendFunction('tan(')">tan</button>
+      <button onclick="appendFunction('asin(')">asin</button>
+      <button onclick="appendFunction('acos(')">acos</button>
+
+      <button onclick="appendFunction('atan(')">atan</button>
+      <button onclick="appendFunction('ln(')">ln</button>
+      <button onclick="appendFunction('abs(')">|x|</button>
+      <button onclick="appendToDisplay('%')">%</button>
+      <button onclick="appendToDisplay('!')">n!</button>
+    </div>
+  </div>
+
+  <div class="history-container">
+    <div class="history-header" onclick="toggleHistory()">
+      <span>Calculation History</span>
+      <span id="history-toggle">▼</span>
+    </div>
+    <div class="history" id="history"></div>
+  </div>
+
+  <div class="mode-buttons">
+    <button class="toggle-mode" onclick="toggleMode()">Toggle Light/Dark</button>
+    <button class="toggle-angle" onclick="toggleAngleMode()">Radians</button>
+    <button class="clear-history" onclick="clearHistory()">Clear History</button>
+  </div>
+
+  <script>
+    // Initialize calculator state
+    const display = document.getElementById('display');
+    const historyDiv = document.getElementById('history');
+    const historyToggle = document.getElementById('history-toggle');
+    
+    let memoryValue = 0;
+    let angleMode = 'rad'; // 'rad' or 'deg'
+    let isHistoryCollapsed = false;
+
+    // Helper functions
+    function appendToDisplay(value) {
+      if (display.textContent === '0' && value !== '.') {
+        display.textContent = '';
+      }
+      display.textContent += value;
+      display.classList.remove('error');
+    }
+
+    function appendFunction(func) {
+      if (display.textContent === '0') {
+        display.textContent = func;
+      } else {
+        display.textContent += func;
+      }
+      display.classList.remove('error');
+    }
+
+    function appendConstant(constant) {
+      if (display.textContent === '0') {
+        display.textContent = constant;
+      } else {
+        display.textContent += constant;
+      }
+      display.classList.remove('error');
+    }
+
+    function clearDisplay() {
+      display.textContent = '0';
+      display.classList.remove('error');
+    }
+
+    function deleteLast() {
+      display.textContent = display.textContent.slice(0, -1);
+      if (display.textContent === '') {
+        display.textContent = '0';
+      }
+      display.classList.remove('error');
+    }
+
+    function calculate() {
+      try {
+        let expression = display.textContent;
+        
+        // Replace special constants and functions
+        expression = expression
+          .replace(/π/g, 'pi')
+          .replace(/e/g, 'e')
+          .replace(/(\d+)!/g, 'factorial($1)')
+          .replace(/%/g, '*0.01')
+          .replace(/\^/g, '**');
+        
+        // Handle trigonometric functions based on angle mode
+        if (angleMode === 'deg') {
+          expression = expression.replace(/sin\(/g, 'sin(unit($1, "deg"))')
+                               .replace(/cos\(/g, 'cos(unit($1, "deg"))')
+                               .replace(/tan\(/g, 'tan(unit($1, "deg"))');
+        }
+        
+        // Evaluate the expression
+        const result = math.evaluate(expression);
+        
+        // Format the result
+        let formattedResult;
+        if (Number.isInteger(result)) {
+          formattedResult = result.toString();
+        } else {
+          formattedResult = parseFloat(result.toFixed(8)).toString();
+        }
+        
+        // Display the result
+        display.textContent = formattedResult;
+        
+        // Add to history
+        addToHistory(expression, formattedResult);
+        
+      } catch (error) {
+        display.textContent = 'Error';
+        display.classList.add('error');
+        console.error('Calculation error:', error);
+      }
+    }
+
+    function addToHistory(expression, result) {
+      const historyItem = document.createElement('p');
+      historyItem.textContent = `${expression} = ${result}`;
+      historyItem.onclick = () => {
+        display.textContent = expression;
+        display.classList.remove('error');
+      };
+      historyDiv.prepend(historyItem);
+    }
+
+    function clearHistory() {
+      historyDiv.innerHTML = '';
+    }
+
+    function toggleHistory() {
+      isHistoryCollapsed = !isHistoryCollapsed;
+      historyDiv.classList.toggle('collapsed');
+      historyToggle.textContent = isHistoryCollapsed ? '▶' : '▼';
+    }
+
+    function toggleMode() {
+      document.body.classList.toggle('light');
+    }
+
+    function toggleAngleMode() {
+      angleMode = angleMode === 'rad' ? 'deg' : 'rad';
+      document.querySelector('.toggle-angle').textContent = angleMode === 'rad' ? 'Radians' : 'Degrees';
+    }
+
+    // Memory functions
+    function memoryStore() {
+      if (display.textContent !== 'Error') {
+        memoryValue = parseFloat(display.textContent) || 0;
+      }
+    }
+
+    function memoryRecall() {
+      display.textContent = memoryValue.toString();
+      display.classList.remove('error');
+    }
+
+    function memoryClear() {
+      memoryValue = 0;
+    }
+
+    function memoryAdd() {
+      if (display.textContent !== 'Error') {
+        memoryValue += parseFloat(display.textContent) || 0;
+      }
+    }
+
+    function memorySubtract() {
+      if (display.textContent !== 'Error') {
+        memoryValue -= parseFloat(display.textContent) || 0;
+      }
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      const key = e.key;
+      
+      // Prevent default for keys we're handling
+      if (['Enter', '=', 'Backspace', 'Escape'].includes(key)) {
+        e.preventDefault();
+      }
+      
+      // Handle number and operator keys
+      if (/[0-9+\-*/.%^()]/.test(key)) {
+        appendToDisplay(key);
+      }
+      // Handle decimal point
+      else if (key === '.') {
+        appendToDisplay('.');
+      }
+      // Handle division
+      else if (key === '/') {
+        appendToDisplay('/');
+      }
+      // Handle equals/enter
+      else if (key === 'Enter' || key === '=') {
+        calculate();
+      }
+      // Handle backspace
+      else if (key === 'Backspace') {
+        deleteLast();
+      }
+      // Handle escape
+      else if (key === 'Escape') {
+        clearDisplay();
+      }
+    });
+
+    // Initialize math.js with custom functions
+    math.import({
+      factorial: function(n) {
+        if (n < 0) throw new Error('Negative factorial');
+        let result = 1;
+        for (let i = 2; i <= n; i++) {
+          result *= i;
+        }
+        return result;
+      }
+    }, { override: true });
+  </script>
+</body>
+</html>
